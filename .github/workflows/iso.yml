@@ -17,9 +17,17 @@ jobs:
           f=$(find . -name build.sh | head -n1)
           if [ -z "$f" ]; then echo "build.sh fehlt im Repository"; find . -not -path './.git*'; exit 1; fi
           cd "$(dirname "$f")"
+          echo "Baue aus Ordner: $PWD"
           for n in make-ks.sh overlay/setup.sh; do
             if [ ! -f "$n" ]; then echo "$n fehlt"; find .; exit 1; fi
           done
+          cat >> make-ks.sh <<'FIX'
+
+          # NVIDIA 620 ausschliessen (Versionskonflikt in der Paketquelle)
+          sed -i -E '/^[[:space:]]*repo .*nvidia/{s/--excludepkgs="?([^" ]*)"?/--excludepkgs="\1,*-620.*,*-3:620.*"/;t;s/$/ --excludepkgs="*-620.*,*-3:620.*"/}' "$out"
+          echo "== PAKETQUELLEN =="
+          grep -E '^[[:space:]]*repo ' "$out" || echo "keine repo-Zeilen gefunden"
+          FIX
           chmod +x *.sh overlay/*
           sudo modprobe loop
           sudo docker run --rm --privileged -v /dev:/dev -v "$PWD:/src" -v /mnt/work:/work fedora:44 bash /src/build.sh
