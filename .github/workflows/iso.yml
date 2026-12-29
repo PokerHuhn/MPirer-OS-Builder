@@ -11,14 +11,21 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
           sudo docker image prune -af
           sudo mkdir -p /mnt/work
-          df -h / /mnt
       - name: ISO bauen
         run: |
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z"; done
+          f=$(find . -name build.sh | head -n1)
+          if [ -z "$f" ]; then echo "build.sh fehlt im Repository"; find . -not -path './.git*'; exit 1; fi
+          cd "$(dirname "$f")"
+          for n in make-ks.sh overlay/setup.sh; do
+            if [ ! -f "$n" ]; then echo "$n fehlt"; find .; exit 1; fi
+          done
+          chmod +x *.sh overlay/*
           sudo modprobe loop
           sudo docker run --rm --privileged -v /dev:/dev -v "$PWD:/src" -v /mnt/work:/work fedora:44 bash /src/build.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: MPirer-OS
-          path: out/
+          path: '**/out/'
           compression-level: 0
