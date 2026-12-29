@@ -22,3 +22,7 @@ if [ -e /root/resolv.bak ] || [ -L /root/resolv.bak ]; then rm -f /etc/resolv.co
 %end
 P
 } >> "$out"
+
+# NVIDIA 620 ausschliessen (Versionskonflikt in der Paketquelle)
+sed -i -E '/^repo .*nvidia/{s/--excludepkgs="?([^" ]*)"?/--excludepkgs="\1,*-620.*,*-3:620.*"/;t;s/$/ --excludepkgs="*-620.*,*-3:620.*"/}' "$out"
+grep '^repo ' "$out" || true
