@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Doppelklick auf .exe/.msi. Fragt pro Datei einmal nach.
+f="${1:-}"; [ -f "$f" ] || exit 1
+list="$HOME/.config/mpirer.trusted"
+h=$(sha256sum "$f" | cut -d' ' -f1)
+if ! grep -qx "$h" "$list" 2>/dev/null; then
+  kdialog --title "Windows-Programm" --warningcontinuecancel \
+    "$(basename "$f") starten?\nNur fortfahren, wenn du der Quelle vertraust." || exit 0
+  echo "$h" >> "$list"
+fi
+cd "$(dirname "$f")" || exit 1
+case "${f,,}" in
+  *.msi) exec wine msiexec /i "$f" ;;
+  *) exec wine "$f" ;;
+esac

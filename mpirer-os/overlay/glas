@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# MPirer OS anpassen. Ohne Argument öffnet sich ein Menü.
+w() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }
+reload() { qdbus-qt6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1; }
+fx() { qdbus-qt6 org.kde.KWin /Effects "org.kde.kwin.Effects.$1" "$2" 2>/dev/null; }
+
+glass() {  # Blur  Refraction  Kantenbreite
+  fx unloadEffect blur >/dev/null
+  w Plugins blurEnabled false; w Plugins glassEnabled true
+  for kv in "BlurStrength $1" "DockBlurStrength $1" "RefractionStrength $2" "RefractionEdgeSize $3" \
+            "RefractionOffsetStrength 8" "NoiseStrength 0" "BlurMatching false" "BlurNonMatching true"; do
+    w Effect-blurplus $kv
+  done
+  reload; fx loadEffect glass >/dev/null; fx reconfigureEffect glass
+  # Rückfall auf normalen Blur, falls der Effekt nicht zur KWin-Version passt
+  [ "$(fx isEffectLoaded glass)" = "true" ] || blur
+}
+blur() { w Plugins glassEnabled false; w Plugins blurEnabled true; reload; fx loadEffect blur >/dev/null; }
+
+cmd="${1:-}"; arg="${2:-}"
+if [ -z "$cmd" ]; then
+  c=$(kdialog --title MPirer OS --menu "Was möchtest du ändern?" \
+    "glas leicht" "Liquid Glass: dezent" "glas mittel" "Liquid Glass: mittel" "glas stark" "Liquid Glass: stark" \
+    "glas aus" "Nur Blur (schneller)" "hell x" "Helles Design" "dunkel x" "Dunkles Design" \
+    "tempo 0.6" "Animationen: flott" "tempo 0.8" "Animationen: ausgewogen" "tempo 1.2" "Animationen: gemütlich" \
+    "bottles x" "Bottles für Windows-Programme installieren") || exit 0
+  read -r cmd arg <<<"$c"
+fi
+case "$cmd" in
+  glas) case "$arg" in leicht) glass 2 6 6;; mittel) glass 3 10 10;; stark) glass 4 18 16;; aus) blur;; esac ;;
+  hell) plasma-apply-lookandfeel -a com.github.vinceliuice.WhiteSur ;;
+  dunkel) plasma-apply-lookandfeel -a com.github.vinceliuice.WhiteSur-dark ;;
+  tempo) kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$arg"; reload ;;
+  bottles) flatpak install -y flathub com.usebottles.bottles ;;
+  reparieren) [ "$EUID" -eq 0 ] || exec sudo "$0" reparieren; /usr/share/mpirer/build-glass.sh ;;
+  *) echo "glas [glas leicht|mittel|stark|aus] [hell] [dunkel] [tempo ZAHL] [bottles] [reparieren]" ;;
+esac
