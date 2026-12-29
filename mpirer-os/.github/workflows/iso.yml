@@ -1,0 +1,24 @@
+name: MPirer OS ISO bauen
+on: workflow_dispatch
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Platz schaffen
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo docker image prune -af
+          sudo mkdir -p /mnt/work
+          df -h / /mnt
+      - name: ISO bauen
+        run: |
+          sudo modprobe loop
+          sudo docker run --rm --privileged -v /dev:/dev -v "$PWD:/src" -v /mnt/work:/work fedora:44 bash /src/build.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MPirer-OS
+          path: out/
+          compression-level: 0
